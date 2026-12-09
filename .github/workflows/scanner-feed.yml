@@ -16,7 +16,7 @@ on:
     paths:
       - 'scanner/scan-request.json'
   schedule:
-    - cron: '23 */3 * * *'   # فقط وقتی این فایل روی برنچ پیش‌فرض باشد فعال می‌شود
+    - cron: '17 * * * *'   # هر ساعت؛ فقط وقتی این فایل روی برنچ پیش‌فرض باشد فعال می‌شود
   workflow_dispatch:
 
 permissions:
