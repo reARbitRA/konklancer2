@@ -59,3 +59,11 @@
 - Deployment evidence → feature commit `420b0b8`, Vercel deployment `dpl_53RvDtUocaZ9F2R4X273LzTYNnt2` READY, GitHub Vercel status success, functions metadata `api/ai.js`/`api/models.js` in `fra1`, expected provider env names present. Draft PR #12 tracks the branch.
 - SPEC-013 AC-1/AC-2 live endpoint proof → **pending**: unauthenticated sandbox requests to the preview are redirected by Vercel Deployment Protection to SSO. Owner-authenticated Settings connection test plus one real analysis/proposal are required before T-013 can move to DONE.
 - SPEC-013 AC-6 (secret hygiene) → health/tests/docs expose env names, provider labels, configured flags, tiers and key counts only. Drive plaintext-key deletion/rotation remains an owner-only operation recorded in `docs/AI-GATEWAY-FA.md` and T-013; no key value was copied into the branch.
+
+## 2026-12-09 · T-004 / SPEC-004 · hourly published feed + Vercel jobs API
+- Hourly cadence → `.github/workflows/scanner-feed.yml` (`17 * * * *`); GitHub schedules require the default branch.
+- Vercel scanner feed contract → `api/jobs.js` + `vercel.json`; fetches published JSONL via `src/services/publicFeed.ts`, validates/deduplicates rows, maps via `server/scannerBridge.ts`, returns `/api/jobs` response shape with bounded public cache and sanitized failures.
+- Reliable UI refresh → `src/services/standaloneFeed.ts` tries same-origin `/api/jobs` first, preserving direct raw-feed fallback for static/APK hosts.
+- Regression coverage → `server/publishedJobs.test.ts`; `server/publicFeed.test.ts` continues to test raw/API fallback behavior.
+- Verification → 206 Node tests, lint, DOM smoke 31/31, scanner pytest 58/58, esbuild function bundle, local `/api/jobs` 200 with 1,057 projects.
+- Deployment boundary → Vercel now has `/api/jobs` alongside `/api/ai` and `/api/models`. Other APIs remain Express-only; no live deployment test was performed.
