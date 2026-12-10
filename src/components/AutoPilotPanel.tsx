@@ -141,15 +141,14 @@ export const AutoPilotPanel: React.FC<AutoPilotPanelProps> = ({ logs, settings, 
             <span>فواصل رصد</span>
             <select
               aria-label="فواصل رصد"
-              value={String(scheduler?.intervalMinutes ?? 30)}
+              value={String(scheduler?.intervalMinutes ?? 60)}
               disabled={schedulerBusy}
               onChange={e=>void applyScheduler({ intervalMinutes: Number(e.target.value) })}
               className="brutal-select !h-[32px] !w-auto text-[11px]">
-              <option value="1">هر ۱ دقیقه</option>
-              <option value="5">هر ۵ دقیقه</option>
-              <option value="15">هر ۱۵ دقیقه</option>
-              <option value="30">هر ۳۰ دقیقه</option>
               <option value="60">هر ۶۰ دقیقه</option>
+              <option value="120">هر ۱۲۰ دقیقه</option>
+              <option value="180">هر ۱۸۰ دقیقه</option>
+              <option value="240">هر ۲۴۰ دقیقه</option>
             </select>
           </div>
         </div>

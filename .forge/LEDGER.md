@@ -99,3 +99,17 @@ E2E آفلاین با دو صفحه‌ی آزمایشی (کارت‌های RTL �
 **Not verified:** Live deployed health/model/generation calls from this sandbox. Vercel Deployment Protection redirects unauthenticated requests to Vercel SSO, so no live provider output is claimed. The owner must open the preview while signed in and run Settings → «تست اتصال AI», then one real analysis/proposal.
 **Security:** No provider key value was copied into Git, tests, docs or logs. The plaintext Drive key file still requires owner-only deletion and full key rotation; replacements belong only in server-side Vercel env vars.
 **Status:** T-013 moved to DOING. Move it to DONE only after the owner-authenticated preview smoke succeeds.
+
+## 2026-12-09 · session-009 · SPEC-004 hourly feed / Vercel feed API
+**Request:** Check the repo, fix feed updating and failing API behavior, and update projects every hour.
+**Implemented:** Changed GitHub Actions scanner cron to hourly (minute 17); added Vercel `GET /api/jobs` to serve the latest published GitHub feed in the app's standard scanner-job shape; made feed refresh prefer that same-origin API and retain raw GitHub fallback; updated docs and completed T-004. This resolves the feed route on Vercel but does not add all Express-only APIs to Vercel.
+**Verified:** `npm test` 206/206; lint; production build + DOM smoke 31/31; scanner pytest 58/58; esbuild bundle of the new function; local Express `/api/jobs` HTTP 200 with 1,057 jobs and `/api/health` HTTP 200. A Vercel deployment/live endpoint was not tested. GitHub hourly schedule is active only after this workflow lands on default branch.
+**Boundary:** Other operation/bid/scheduler endpoints remain self-hosted Express APIs. No provider key or deployment was changed. T-013 remains pending owner-authenticated live AI gateway smoke.
+
+## 2026-12-09 · T-014 / SPEC-014 · Vercel Functions + Supabase runtime
+- Implemented shared Vercel handler in `shared/vercelApi.mjs` and catch-all adapter `api/[...path].js`; covered health/auth-config/Telegram, bids/stats/alerts, app preferences, scanner feed/status/dispatch, and scheduler routes. Existing Vercel `/api/jobs`, `/api/ai`, and `/api/models` remain independent.
+- App settings now hydrate from and persist to Supabase through `/api/settings` using a non-secret allowlist; API tokens, custom LLM keys, SSH material, and GitHub credentials are excluded. Bid/settings/scheduler/seen-project persistence uses the service-role key only server-side.
+- Reviewed/applied migration `20261209000000_konklancer_api_runtime.sql` to Supabase `yyxtdgmnbfucdkmunali`; confirmed all 3 tables exist.
+- Retained hourly GitHub Actions scan; added forceable workflow_dispatch and scheduled interval gate, Vercel manual dispatch queues that workflow. Updated scheduler UI values to supported hourly increments.
+- Verification: lint passed; all 217 Node tests passed; build passed (existing large-chunk warning); DOM smoke 31/31 passed; scanner pytest 58 passed via temporary venv; catch-all/jobs bundles passed esbuild; diff check passed.
+- Vercel env metadata listing was truncated and contained encrypted/sensitive entries; no secret values were read or changed. The Vercel Preview deployment and deployed API smoke remain pending. T-014 stays DOING until a real preview deployment and smoke test succeed.

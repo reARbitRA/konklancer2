@@ -34,6 +34,10 @@ import { getAuthAccessToken } from './services/authToken';
 import { dueBidReminders, notificationPermission, readNotifiedIds, rememberNotifiedIds, requestNotificationPermission, showReminderNotification } from './utils/reminders';
 
 const MANUAL_VAULT_STORAGE_KEY = 'konklancer_manual_jobs_v2';
+const SERVER_APP_SETTING_KEYS = ['defaultDiscountRate', 'autoBidThreshold', 'cyborgMode', 'preferredTone', 'dailyEarningsGoal', 'notificationsEnabled'] as const;
+function serverAppSettings(settings: UserSettings): Partial<UserSettings> {
+  return Object.fromEntries(SERVER_APP_SETTING_KEYS.filter((key) => settings[key] !== undefined).map((key) => [key, settings[key]])) as Partial<UserSettings>;
+}
 
 function readPermanentManualVault(): FreelanceJob[] {
   const parsed = safeGetJSON<FreelanceJob[]>(MANUAL_VAULT_STORAGE_KEY, []);
@@ -237,6 +241,21 @@ export default function App() {
     if (legacyToken && !sessionToken) sessionStorage.setItem('freelanceflow_github_token', legacyToken);
     return { ...defaults, ...rest, ...(rest.customLLM || standaloneCustomLLM ? { customLLM: rest.customLLM || standaloneCustomLLM } : {}), githubToken: sessionToken || legacyToken || '' };
   });
+  const [appSettingsReady, setAppSettingsReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/api/settings').then(async (response) => {
+      if (!response.ok) return null;
+      return response.json();
+    }).then((data) => {
+      if (cancelled || !data?.settings || typeof data.settings !== 'object') return;
+      setSettings((current) => ({ ...current, ...data.settings }));
+    }).catch(() => { /* Local settings remain available while the API is offline. */ }).finally(() => {
+      if (!cancelled) setAppSettingsReady(true);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(()=>{ const unsub = subscribeVaultChanges(()=> setAiAvailable(hasConfiguredBrowserKey())); return unsub; }, []);
   const [logs, setLogs] = useState<ActivityLogItem[]>([{ id:'log-1', timestamp: new Date().toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit' }), type:'scan', message:'موتور v4 نئو-بروتالیست (اسکن عمیق + گاوصندوق دائمی + استودیو ۳ مرحله‌ای) آماده است.' }]);
@@ -259,6 +278,15 @@ export default function App() {
 
   useEffect(()=>{ try{ safeSetJSON('freelanceflow_jobs', jobs); const protectedJobs = jobs.filter(j=> j.isManual || j.pinned || j.id.startsWith('custom-') || j.id.startsWith('manual-')); writePermanentManualVault(protectedJobs); } catch{} }, [jobs]);
   useEffect(()=>{ try{ const { githubToken, ...persisted } = settings; if(githubToken) sessionStorage.setItem('freelanceflow_github_token', githubToken); safeSetJSON('konklancer_settings', persisted); safeSetJSON('freelanceflow_settings', persisted); } catch{} }, [settings]);
+  useEffect(() => {
+    if (!appSettingsReady) return;
+    const preferences = serverAppSettings(settings);
+    if (!Object.keys(preferences).length) return;
+    const timeout = window.setTimeout(() => {
+      apiFetch('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings: preferences }) }).catch(() => { /* Local settings remain the offline fallback. */ });
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [appSettingsReady, settings]);
 
   const refreshCloudStatus = useCallback(async ()=>{
     try {

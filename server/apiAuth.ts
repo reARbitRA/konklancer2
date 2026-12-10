@@ -25,7 +25,12 @@ export function resolveServerHost(env: NodeJS.ProcessEnv, token: string | null):
   if (env.NODE_ENV === 'production' && !token) {
     throw new Error('KONKLANCER_API_TOKEN is required in production.');
   }
-  return token ? '0.0.0.0' : '127.0.0.1';
+  if (token) return '0.0.0.0';
+  // An explicit development-only bind is useful for sandboxed browser previews.
+  // Keep the safe loopback default, and never let this override production auth.
+  const requestedHost = (env.KONKLANCER_SERVER_HOST ?? '').trim();
+  if (env.NODE_ENV !== 'production' && requestedHost) return requestedHost;
+  return '127.0.0.1';
 }
 
 export function extractToken(req: Request): string | null {
