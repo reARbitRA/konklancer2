@@ -67,3 +67,10 @@
 - Regression coverage → `server/publishedJobs.test.ts`; `server/publicFeed.test.ts` continues to test raw/API fallback behavior.
 - Verification → 206 Node tests, lint, DOM smoke 31/31, scanner pytest 58/58, esbuild function bundle, local `/api/jobs` 200 with 1,057 projects.
 - Deployment boundary → Vercel now has `/api/jobs` alongside `/api/ai` and `/api/models`. Other APIs remain Express-only; no live deployment test was performed.
+
+## 2026-12-09 · T-014 / SPEC-014 · Vercel API runtime
+- SPEC-014 AC-1/AC-2 (deployed JSON routes/health) → `api/[...path].js`, `shared/vercelApi.mjs`; routes map to Vercel Functions; API contract tests in `server/vercelApi.test.ts`. Hosted HTTP proof remains pending.
+- SPEC-014 AC-3 → `server/vercelApi.test.ts` covers health metadata/no-secrets, settings allowlist, bids mapping/validation, auth, GitHub dispatch success/missing secret, feed count, and JSON 404.
+- SPEC-014 AC-4 → reviewed/applied `supabase/migrations/20261209000000_konklancer_api_runtime.sql`; tables confirmed in Supabase. `shared/vercelApi.mjs` persists bids, app preference allowlist, scan scheduler, and seen-project metadata.
+- SPEC-014 AC-5 → hourly remains in `.github/workflows/scanner-feed.yml`; schedule gate reads scanner settings; `workflow_dispatch` force input is used by `/api/bridge/trigger-scan` and `/api/bridge/cloud-scan`. No serverless timer.
+- SPEC-014 AC-6/AC-7 → secret placeholders in `.env.example`; tests/build/local DOM/scanner suite pass. Vercel environment secrets were not read or changed; preview deployment and live API smoke remain unverified.

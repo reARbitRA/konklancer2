@@ -253,7 +253,9 @@ test('store: همه‌ی وضعیت‌های مجاز پذیرفته می‌شو
 test('server exposure requires an explicit API token', async () => {
   const { resolveServerHost } = await import('./apiAuth');
   assert.equal(resolveServerHost({}, null), '127.0.0.1');
-  assert.equal(resolveServerHost({ KONKLANCER_API_TOKEN: 'long-enough-token' }, 'long-enough-token'), '0.0.0.0');
+  assert.equal(resolveServerHost({ KONKLANCER_SERVER_HOST: '0.0.0.0' }, null), '0.0.0.0');
+  assert.equal(resolveServerHost({ KONKLANCER_API_TOKEN: 'long-enough-token', KONKLANCER_SERVER_HOST: '0.0.0.0', NODE_ENV: 'production' }, 'long-enough-token'), '0.0.0.0');
+  assert.equal(resolveServerHost({ KONKLANCER_API_TOKEN: 'long-enough-token', KONKLANCER_SERVER_HOST: '127.0.0.2', NODE_ENV: 'production' }, 'long-enough-token'), '0.0.0.0');
   assert.throws(() => resolveServerHost({ NODE_ENV: 'production' }, null), /required in production/);
   assert.throws(() => resolveServerHost({ KONKLANCER_API_TOKEN: 'short' }, null), /at least 8/);
 });

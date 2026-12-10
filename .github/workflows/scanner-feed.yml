@@ -7,17 +7,20 @@ name: scanner-feed
 # اینجا اجرا می‌شود: robots.txt رعایت می‌شود، ۸ ثانیه بین درخواست‌ها فاصله می‌گذارد و
 # ساختار صفحه در همان لحظه از خود DOM کشف می‌شود (هیچ انتخابگر هاردکدی).
 #
-# تریگر: تغییر scanner/scan-request.json (چون workflow_dispatch فقط از برنچ پیش‌فرض کار می‌کند).
+# تریگر: زمان‌بندی ساعتی روی شاخه‌ی پیش‌فرض یا workflow_dispatch امن از API Vercel.
 # خروجی: scanner/cloud-feed.jsonl (فید تجمیعی) + scanner/cloud-status.json (وضعیت و عیب‌یابی)
 # روی همین برنچ کامیت می‌شود تا سرور محلی بتواند آن را بخواند، و ضمناً artifact هم می‌شود.
 
 on:
-  push:
-    paths:
-      - 'scanner/scan-request.json'
   schedule:
     - cron: '17 * * * *'   # هر ساعت؛ فقط وقتی این فایل روی برنچ پیش‌فرض باشد فعال می‌شود
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Run immediately, even if the saved schedule is paused/not due'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -26,7 +29,47 @@ concurrency:
   group: scanner-feed
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      should_scan: ${{ steps.check.outputs.should_scan }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check persisted hourly schedule
+        id: check
+        env:
+          FORCE_SCAN: ${{ github.event.inputs.force || 'false' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import datetime, json, os, pathlib
+          request = json.loads(pathlib.Path('scanner/scan-request.json').read_text(encoding='utf-8'))
+          scheduler = request.get('scheduler') or {"enabled": True, "interval_minutes": 60}
+          status_path = pathlib.Path('scanner/cloud-status.json')
+          try:
+              status = json.loads(status_path.read_text(encoding='utf-8'))
+          except Exception:
+              status = {}
+          force = os.environ.get('FORCE_SCAN', '').lower() == 'true'
+          enabled = bool(scheduler.get('enabled', True))
+          interval = max(60, min(240, int(scheduler.get('interval_minutes', 60))))
+          last_run = status.get('finished_at')
+          due = True
+          if last_run:
+              try:
+                  previous = datetime.datetime.fromisoformat(last_run.replace('Z', '+00:00'))
+                  due = (datetime.datetime.now(datetime.timezone.utc) - previous).total_seconds() >= interval * 60
+              except (TypeError, ValueError):
+                  due = True
+          should_scan = force or (enabled and due)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f"should_scan={'true' if should_scan else 'false'}\n")
+          print(f"event={os.environ.get('EVENT_NAME')} enabled={enabled} interval_minutes={interval} due={due} forced={force}")
+          PY
+
   scan:
+    needs: gate
+    if: needs.gate.outputs.should_scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
