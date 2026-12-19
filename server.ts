@@ -1407,7 +1407,13 @@ async function startServer() {
   const maxListenAttempts = 8;
   const onListening = () => {
     console.log(`Konklancer server listening on ${SERVER_HOST}:${PORT}`);
-    if (!API_TOKEN) console.warn('[security] API token is not configured; listening on loopback only.');
+    if (!API_TOKEN) {
+      console.warn(
+        SERVER_HOST === '127.0.0.1'
+          ? '[security] API token is not configured; listening on loopback only.'
+          : `[security] API token is not configured while binding ${SERVER_HOST}; use this only for an isolated preview.`,
+      );
+    }
   };
   const tryListen = () => {
     listenAttempt += 1;
