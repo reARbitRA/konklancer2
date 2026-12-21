@@ -17,3 +17,4 @@ The linked specification files are the source of truth. Do not change a specific
 | SPEC-011 | [PWA & APK build readiness](SPEC-011-pwa-apk-build-readiness.md) | DRAFT |
 | SPEC-012 | [Managed model connections on Vercel](SPEC-012-managed-models-vercel.md) | DRAFT (superseded in spirit by SPEC-013) |
 | SPEC-013 | [Personal AI Gateway](SPEC-013-personal-ai-gateway.md) | APPROVED (implemented; Vercel preview READY, owner-authenticated live smoke pending) |
+| SPEC-014 | [Vercel-native API runtime](SPEC-014-vercel-native-api-runtime.md) | APPROVED (owner approved Vercel Functions + Supabase persistence + Vercel-secret GitHub scan dispatch on 2026-12-09) |

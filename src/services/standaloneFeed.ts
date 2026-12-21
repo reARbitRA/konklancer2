@@ -635,6 +635,29 @@ export async function loadInitialFeedUnified(): Promise<{
 
 /** Fetch the latest feed published by the scheduled scanner, without triggering a run. */
 export async function refreshPublishedFeed(): Promise<{jobs: FreelanceJob[]; scannedAt: string | null; publishedCount: number}> {
+  // Prefer the app-origin API (Vercel or Express) so feed refresh does not depend
+  // on browser CORS or GitHub availability. Keep the direct raw-feed path for
+  // standalone/offline clients whose host does not expose /api/jobs.
+  try {
+    const response = await apiFetch('/api/jobs', {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.ok) {
+      const data: any = await response.json();
+      if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
+        return {
+          jobs: data.jobs as FreelanceJob[],
+          scannedAt: typeof data.scannedAt === 'string' ? data.scannedAt : null,
+          publishedCount: typeof data.scannedProjects === 'number' ? data.scannedProjects : data.jobs.length,
+        };
+      }
+    }
+  } catch {
+    // The raw published-feed fallback below remains available for static/APK installs.
+  }
+
   const raw = await fetchPublishedFeed();
   const rows = parseJsonlRows(raw);
   if (!rows.length) throw new Error('Published feed contains no valid projects.');
